@@ -32,11 +32,21 @@ export function validateGuest(input) {
   return '';
 }
 
+export const normalizeName = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
+
+export function duplicateNameCounts(rows) {
+  const counts = new Map();
+  for (const guest of rows) {
+    const name = normalizeName(guest.name);
+    if (name) counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  return counts;
+}
+
 export function findDuplicateNames(rows, name, excludeId) {
-  const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
-  const normalized = normalize(name);
+  const normalized = normalizeName(name);
   if (!normalized) return [];
-  return rows.filter(guest => guest.id !== excludeId && normalize(guest.name) === normalized);
+  return rows.filter(guest => guest.id !== excludeId && normalizeName(guest.name) === normalized);
 }
 
 export function filterGuests(rows, {search='', category='all', method='all', status='all', sort='newest'}={}) {

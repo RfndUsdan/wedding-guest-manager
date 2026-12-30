@@ -1,7 +1,7 @@
 import React, {useState,useEffect,useMemo,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Heart,Users,ListChecks,Clock,Plus,Search,ChevronDown,ChevronLeft,ChevronRight,Download,Trash2,LogOut,Check,MessageCircle,LayoutGrid,Filter,RefreshCw,X,Lock,AlertCircle,Menu} from 'lucide-react';
-import {categories,methods,initialGuest,normalizePhone,validateGuest,findDuplicateNames,filterGuests,guestsCSV} from './utils.js';
+import {categories,methods,initialGuest,normalizePhone,validateGuest,findDuplicateNames,normalizeName,duplicateNameCounts,filterGuests,guestsCSV} from './utils.js';
 import {supabase,misconfigured,configError,loadGuests,addGuest,updateGuest,deleteGuest,demoWrite} from './store.js';
 import './style.css';
 
@@ -33,14 +33,14 @@ function AddForm({onClose,onSubmit}){
     </form>
   </Modal>
 }
-function TextCell({value,onSave,disabled,label,maxLength,placeholder='—',type='text',strong=false}){
+function TextCell({value,onSave,disabled,label,maxLength,placeholder='—',type='text',strong=false,duplicateCount=0}){
   const [draft,setDraft]=useState(value||'');
   const cancelled=useRef(false);
   useEffect(()=>setDraft(value||''),[value]);
-  return <input className={'cell-input '+(strong?'strong':'')} value={draft} maxLength={maxLength} type={type} title={value||label} aria-label={label} placeholder={placeholder} disabled={disabled}
+  return <><input className={'cell-input '+(strong?'strong':'')} value={draft} maxLength={maxLength} type={type} title={value||label} aria-label={label} placeholder={placeholder} disabled={disabled}
     onChange={e=>setDraft(e.target.value)} onFocus={()=>{cancelled.current=false}}
     onBlur={()=>{if(cancelled.current){cancelled.current=false;setDraft(value||'');return;} const next=draft.trim();if(next!==(value||'')){setDraft(value||'');onSave(next);}}}
-    onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancelled.current=true;e.currentTarget.blur()}}}/>;
+    onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancelled.current=true;e.currentTarget.blur()}}}/>{duplicateCount>1&&<span className="duplicate-badge" title={`Nama ini digunakan oleh ${duplicateCount} tamu di seluruh daftar, tanpa membedakan huruf besar/kecil dan spasi berlebih.`}><AlertCircle size={13} aria-hidden="true"/>Nama sama · {duplicateCount} tamu</span>}</>;
 }
 function ChipSelect({value,options,onChange,variant,disabled,label}){
   return <div className={'chip-select '+variant}><select aria-label={label} value={value} onChange={e=>onChange(e.target.value)} disabled={disabled}>
@@ -60,6 +60,7 @@ function Dashboard({user}){
   const [loading,setLoading]=useState(true),[loadError,setLoadError]=useState(false);
   const [search,setSearch]=useState(''),[category,setCategory]=useState('all'),[method,setMethod]=useState('all'),[status,setStatus]=useState('all'),[sort,setSort]=useState('newest');
   const [page,setPage]=useState(1),[pageSize,setPageSize]=useState(10);
+  const [duplicatesOnly,setDuplicatesOnly]=useState(false);
   const [adding,setAdding]=useState(false),[deleting,setDeleting]=useState(null),[savingDelete,setSavingDelete]=useState(false);
   const [pending,setPending]=useState(new Set()),[notice,setNotice]=useState(null),[mobileNav,setMobileNav]=useState(false);
   const noticeTimer=useRef(null),generation=useRef(0),rowRef=useRef([]),busyRef=useRef(new Set());
@@ -69,11 +70,12 @@ function Dashboard({user}){
   function unlock(id){busyRef.current.delete(id);setPending(new Set(busyRef.current))}
   async function reload(){const token=++generation.current;setLoading(true);setLoadError(false);try{const data=await loadGuests();if(token===generation.current){commit(data);}}catch{if(token===generation.current)setLoadError(true)}finally{if(token===generation.current)setLoading(false)}}
   useEffect(()=>{reload();return()=>{generation.current++;clearTimeout(noticeTimer.current)}},[]);
-  const filtered=useMemo(()=>filterGuests(rows,{search,category,method,status,sort}),[rows,search,category,method,status,sort]);
+  const nameCounts=useMemo(()=>duplicateNameCounts(rows),[rows]);
+  const filtered=useMemo(()=>filterGuests(duplicatesOnly?rows.filter(g=>nameCounts.get(normalizeName(g.name))>1):rows,{search,category,method,status,sort}),[rows,nameCounts,duplicatesOnly,search,category,method,status,sort]);
   const sent=rows.filter(r=>r.sent).length,notSent=rows.length-sent,byWA=rows.filter(r=>r.delivery_method==='wa').length,percent=rows.length?Math.round(sent/rows.length*100):0;
   const numPages=Math.max(1,Math.ceil(filtered.length/pageSize)),safePage=Math.min(page,numPages),start=(safePage-1)*pageSize,visible=filtered.slice(start,start+pageSize);
   const setFilter=(fn,value)=>{fn(value);setPage(1)};
-  const clearFilters=()=>{setSearch('');setCategory('all');setMethod('all');setStatus('all');setPage(1)};
+  const clearFilters=()=>{setSearch('');setCategory('all');setMethod('all');setStatus('all');setDuplicatesOnly(false);setPage(1)};
   function confirmDuplicateName(name, excludeId){
     const duplicates=findDuplicateNames(rowRef.current,name,excludeId);
     return !duplicates.length || window.confirm(`Nama "${name.trim()}" sudah digunakan oleh ${duplicates.length} tamu dalam daftar ini.\n\nTetap simpan? Pilih OK untuk melanjutkan atau Batal untuk membatalkan penyimpanan.`);
@@ -98,7 +100,7 @@ function Dashboard({user}){
   }
   function exportCSV(){const file=new Blob([guestsCSV(filtered)],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(file);const link=document.createElement('a');link.href=url;link.download='daftar-tamu.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);announce('Daftar tamu diekspor.')}
   async function signOut(){if(!supabase)return;try{const {error}=await supabase.auth.signOut();if(error)announce('Gagal keluar. Coba lagi.','error')}catch{announce('Gagal keluar. Coba lagi.','error')}}
-  const activeFilters=search||category!=='all'||method!=='all'||status!=='all';
+  const activeFilters=search||category!=='all'||method!=='all'||status!=='all'||duplicatesOnly;
   return <div className="app-shell">
     {mobileNav&&<button className="nav-scrim" aria-label="Tutup menu" onClick={()=>setMobileNav(false)}/>}
     <aside className={'sidebar '+(mobileNav?'mobile-open':'')}>
@@ -122,6 +124,7 @@ function Dashboard({user}){
           <div className="table-card-header"><div><h2>Data undangan <span className="count-badge">{fmt(filtered.length)} tamu</span></h2><p>Klik teks atau dropdown pada tabel untuk mengubah data langsung.</p></div><button className="icon-btn refresh" onClick={reload} title="Muat ulang database" aria-label="Muat ulang database" disabled={loading||pending.size>0}><RefreshCw size={18} className={loading?'spinning':''}/></button></div>
           <div className="toolbar"><div className="search"><Search size={18}/><input value={search} onChange={e=>setFilter(setSearch,e.target.value)} placeholder="Cari nama, alamat, nomor HP..." aria-label="Cari tamu"/>{search&&<button className="icon-btn" aria-label="Hapus pencarian" onClick={()=>setFilter(setSearch,'')}><X size={15}/></button>}</div><div className="filters">
             <Filter size={16} className="filter-icon"/>
+            <label className="duplicate-filter"><input type="checkbox" checked={duplicatesOnly} onChange={e=>setFilter(setDuplicatesOnly,e.target.checked)}/> Nama duplikat saja</label>
             <select aria-label="Filter kategori" value={category} onChange={e=>setFilter(setCategory,e.target.value)}><option value="all">Semua kategori</option>{categories.map(c=><option key={c.value} value={c.value}>{c.label}</option>)}</select>
             <select aria-label="Filter metode" value={method} onChange={e=>setFilter(setMethod,e.target.value)}><option value="all">Semua metode</option>{methods.map(c=><option key={c.value} value={c.value}>{c.label}</option>)}</select>
             <select aria-label="Filter status" value={status} onChange={e=>setFilter(setStatus,e.target.value)}><option value="all">Semua status</option><option value="sent">Sudah dikirim</option><option value="unsent">Belum dikirim</option></select>
@@ -131,7 +134,8 @@ function Dashboard({user}){
           <div className="mobile-table-hint">Geser tabel ke samping untuk melihat kolom lainnya.</div><div className="table-scroll"><table><thead><tr><th className="col-no">No.</th><th className="col-name">Nama tamu</th><th className="col-category">Kategori</th><th className="col-address">Alamat</th><th className="col-phone">Nomor HP</th><th className="col-method">Metode</th><th className="col-status">Status undangan</th><th className="col-action">Aksi</th></tr></thead>
           <tbody>{loading?<tr><td colSpan={8} className="empty">Memuat data tamu...</td></tr>:loadError?<tr><td colSpan={8} className="empty"><AlertCircle size={24}/><strong>Data gagal dimuat</strong><span>Periksa koneksi dan jalankan skema Supabase.</span><button className="btn secondary" onClick={reload}>Coba lagi</button></td></tr>:visible.length===0?<tr><td colSpan={8} className="empty"><Users size={30}/><strong>{activeFilters?'Tidak ada tamu yang cocok':'Belum ada tamu'}</strong><span>{activeFilters?'Ubah pencarian atau filter.':'Tambahkan tamu pertama Anda.'}</span><button className="btn secondary" onClick={activeFilters?clearFilters:()=>setAdding(true)}>{activeFilters?'Reset filter':'Tambah tamu'}</button></td></tr>:visible.map((g,i)=>{
             const busy=pending.has(g.id),c=categories.find(c=>c.value===g.category),phone=normalizePhone(g.phone);
-            return <tr key={g.id} className={busy?'saving-row':''}><td className="row-number">{start+i+1}</td><td><TextCell value={g.name} label={'Nama '+g.name} maxLength={150} strong disabled={busy} onSave={v=>patch(g.id,'name',v)}/></td><td><ChipSelect label={'Kategori '+g.name} value={g.category} options={categories} variant={'cat-'+c?.color} disabled={busy} onChange={v=>patch(g.id,'category',v)}/></td><td><TextCell value={g.address} label={'Alamat '+g.name} maxLength={300} disabled={busy} onSave={v=>patch(g.id,'address',v)}/></td><td><TextCell value={g.phone} label={'Nomor HP '+g.name} type="tel" maxLength={35} disabled={busy} onSave={v=>patch(g.id,'phone',v)}/></td><td><ChipSelect label={'Metode '+g.name} value={g.delivery_method} options={methods} variant={g.delivery_method==='wa'?'method-wa':'method-direct'} disabled={busy} onChange={v=>patch(g.id,'delivery_method',v)}/></td><td><ChipSelect label={'Status '+g.name} value={String(g.sent)} options={[{value:'false',label:'Belum dikirim'},{value:'true',label:'Sudah dikirim'}]} variant={g.sent?'status-sent':'status-pending'} disabled={busy} onChange={v=>patch(g.id,'sent',v==='true')}/></td><td><div className="table-actions">{g.delivery_method==='wa'&&phone&&supabase?<a className="icon-btn wa" href={'https://wa.me/'+phone} target="_blank" rel="noopener noreferrer" title="Buka percakapan WhatsApp (status diubah manual)" aria-label={'WhatsApp '+g.name}><MessageCircle size={17}/></a>:<span className="action-spacer"/>}<button className="icon-btn delete" title="Hapus tamu" aria-label={'Hapus '+g.name} disabled={busy} onClick={()=>setDeleting(g)}><Trash2 size={16}/></button></div></td></tr>
+            const duplicateCount=nameCounts.get(normalizeName(g.name))||0;
+            return <tr key={g.id} className={[busy?'saving-row':'',duplicateCount>1?'duplicate-row':''].filter(Boolean).join(' ')}><td className="row-number">{start+i+1}</td><td><TextCell value={g.name} label={'Nama '+g.name} maxLength={150} strong duplicateCount={duplicateCount} disabled={busy} onSave={v=>patch(g.id,'name',v)}/></td><td><ChipSelect label={'Kategori '+g.name} value={g.category} options={categories} variant={'cat-'+c?.color} disabled={busy} onChange={v=>patch(g.id,'category',v)}/></td><td><TextCell value={g.address} label={'Alamat '+g.name} maxLength={300} disabled={busy} onSave={v=>patch(g.id,'address',v)}/></td><td><TextCell value={g.phone} label={'Nomor HP '+g.name} type="tel" maxLength={35} disabled={busy} onSave={v=>patch(g.id,'phone',v)}/></td><td><ChipSelect label={'Metode '+g.name} value={g.delivery_method} options={methods} variant={g.delivery_method==='wa'?'method-wa':'method-direct'} disabled={busy} onChange={v=>patch(g.id,'delivery_method',v)}/></td><td><ChipSelect label={'Status '+g.name} value={String(g.sent)} options={[{value:'false',label:'Belum dikirim'},{value:'true',label:'Sudah dikirim'}]} variant={g.sent?'status-sent':'status-pending'} disabled={busy} onChange={v=>patch(g.id,'sent',v==='true')}/></td><td><div className="table-actions">{g.delivery_method==='wa'&&phone&&supabase?<a className="icon-btn wa" href={'https://wa.me/'+phone} target="_blank" rel="noopener noreferrer" title="Buka percakapan WhatsApp (status diubah manual)" aria-label={'WhatsApp '+g.name}><MessageCircle size={17}/></a>:<span className="action-spacer"/>}<button className="icon-btn delete" title="Hapus tamu" aria-label={'Hapus '+g.name} disabled={busy} onClick={()=>setDeleting(g)}><Trash2 size={16}/></button></div></td></tr>
           })}</tbody></table></div>
           {!loading&&!loadError&&<button className="add-row" onClick={()=>setAdding(true)}><Plus size={17}/> Tambah baris tamu</button>}
           <div className="table-footer"><span>{filtered.length?fmt(start+1)+'–'+fmt(Math.min(start+pageSize,filtered.length)):'0'} dari {fmt(filtered.length)} tamu</span><div className="pagination"><label>Baris <select aria-label="Baris per halaman" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(1)}}><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label><button className="icon-btn" aria-label="Halaman sebelumnya" disabled={safePage<=1} onClick={()=>setPage(safePage-1)}><ChevronLeft size={19}/></button><span>{safePage} / {numPages}</span><button className="icon-btn" aria-label="Halaman berikutnya" disabled={safePage>=numPages} onClick={()=>setPage(safePage+1)}><ChevronRight size={19}/></button></div></div>
