@@ -1,6 +1,6 @@
 import React, {useState,useEffect,useMemo,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Heart,Users,ListChecks,Clock,Plus,Search,ChevronDown,ChevronLeft,ChevronRight,Download,Trash2,LogOut,Check,MessageCircle,LayoutGrid,Filter,RefreshCw,X,Lock,AlertCircle,Menu} from 'lucide-react';
+import {Heart,Users,ListChecks,Clock,Plus,Search,ChevronDown,ChevronLeft,ChevronRight,Download,Trash2,LogOut,Check,MessageCircle,LayoutGrid,Filter,RefreshCw,X,Lock,AlertCircle,Menu,Eye,EyeOff} from 'lucide-react';
 import {categories,methods,initialGuest,normalizePhone,validateGuest,findDuplicateNames,normalizeName,duplicateNameCounts,filterGuests,guestsCSV} from './utils.js';
 import {supabase,misconfigured,configError,loadGuests,addGuest,updateGuest,deleteGuest,demoWrite} from './store.js';
 import './style.css';
@@ -48,10 +48,15 @@ function ChipSelect({value,options,onChange,variant,disabled,label}){
   </select><ChevronDown size={13} className="chip-arrow"/></div>;
 }
 function Login(){
+  const [showPassword,setShowPassword]=useState(false);
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
   async function login(e){e.preventDefault();setBusy(true);setError('');try{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)setError('Tidak dapat masuk. Periksa email dan kata sandi.');}catch{setError('Tidak dapat terhubung ke Supabase. Periksa koneksi.');}finally{setBusy(false);}}
   return <div className="login-screen"><div className="login-card"><Brand/><div className="login-icon"><Lock size={25}/></div><h1>Selamat datang</h1><p>Masuk untuk mengelola daftar tamu pernikahan Anda.</p>
-    <form className="guest-form" onSubmit={login}><label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@email.com"/></label><label>Kata sandi<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan kata sandi"/></label>{error&&<p className="error">{error}</p>}<button className="btn primary login-button" disabled={busy}>{busy?'Memproses...':'Masuk'}</button></form><p className="login-note">Akun pengelola dibuat melalui Supabase Authentication.</p></div></div>
+    <form className="guest-form" onSubmit={login}>
+      <label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@email.com"/></label>
+      <div className="password-field"><label htmlFor="login-password">Kata sandi</label><div className="password-input"><input id="login-password" type={showPassword?'text':'password'} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan kata sandi"/><button type="button" className="icon-btn password-toggle" aria-label={showPassword?'Sembunyikan kata sandi':'Lihat kata sandi'} title={showPassword?'Sembunyikan kata sandi':'Lihat kata sandi'} aria-controls="login-password" onClick={()=>setShowPassword(value=>!value)}>{showPassword?<EyeOff size={19} aria-hidden="true"/>:<Eye size={19} aria-hidden="true"/>}</button></div></div>
+      {error&&<p className="error">{error}</p>}<button className="btn primary login-button" disabled={busy}>{busy?'Memproses...':'Masuk'}</button>
+    </form><p className="login-note">Akun pengelola dibuat melalui Supabase Authentication.</p></div></div>
 }
 function ConfigError(){return <div className="login-screen"><div className="login-card"><Brand/><h1>Konfigurasi Supabase</h1><p>{configError||'Lengkapi URL dan publishable key Supabase pada environment variables.'}</p><p>Periksa .env.example dan README untuk langkah penyiapan.</p></div></div>}
 
