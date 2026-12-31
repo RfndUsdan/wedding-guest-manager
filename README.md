@@ -10,6 +10,7 @@ Aplikasi pengelolaan daftar tamu bergaya spreadsheet. Frontend React + Vite, dat
 - Klik sel teks untuk mengedit; Enter atau keluar dari sel untuk menyimpan, Escape untuk batal. Dropdown langsung menyimpan perubahan.
 - Pencarian, filter kategori/metode/status, pengurutan, pagination 10–100 per halaman, statistik dan persentase progres.
 - Ekspor daftar yang sedang difilter sebagai CSV (dapat dibuka di Excel).
+- Cetak daftar melalui tombol **Cetak daftar** dalam format A4 landscape, atau pilih **Simpan sebagai PDF** pada dialog cetak browser. Seluruh hasil pencarian/filter dicetak sesuai urutan aktif, bukan hanya halaman tabel yang terlihat. Reset filter untuk mencetak semua tamu.
 - Buka WhatsApp dari baris dengan metode WhatsApp dan nomor HP valid. Aplikasi tidak mengirim pesan otomatis; ubah status secara manual setelah undangan dikirim.
 - Login email/kata sandi dan Row Level Security (RLS). Setiap akun mengelola daftar sendiri.
 - Mode demo (data fiktif, simpan hanya di browser, jangan masukkan informasi pribadi).

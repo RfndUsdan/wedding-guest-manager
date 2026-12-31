@@ -1,6 +1,6 @@
 import React, {useState,useEffect,useMemo,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Heart,Users,ListChecks,Clock,Plus,Search,ChevronDown,ChevronLeft,ChevronRight,Download,Trash2,LogOut,Check,MessageCircle,LayoutGrid,Filter,RefreshCw,X,Lock,AlertCircle,Menu,Eye,EyeOff} from 'lucide-react';
+import {Heart,Users,ListChecks,Clock,Plus,Search,ChevronDown,ChevronLeft,ChevronRight,Download,Trash2,LogOut,Check,MessageCircle,LayoutGrid,Filter,RefreshCw,X,Lock,AlertCircle,Menu,Eye,EyeOff,Printer} from 'lucide-react';
 import {categories,methods,initialGuest,normalizePhone,validateGuest,findDuplicateNames,normalizeName,duplicateNameCounts,filterGuests,guestsCSV} from './utils.js';
 import {supabase,misconfigured,configError,loadGuests,addGuest,updateGuest,deleteGuest,demoWrite} from './store.js';
 import './style.css';
@@ -107,6 +107,22 @@ function Dashboard({user}){
   async function signOut(){if(!supabase)return;try{const {error}=await supabase.auth.signOut();if(error)announce('Gagal keluar. Coba lagi.','error')}catch{announce('Gagal keluar. Coba lagi.','error')}}
   const activeFilters=search||category!=='all'||method!=='all'||status!=='all'||duplicatesOnly;
   return <div className="app-shell">
+    <section className="print-list">
+      <h1>Daftar Tamu Undangan</h1>
+      <p>Temu · {fmt(filtered.length)} tamu · {activeFilters?'Hasil pencarian / filter aktif':'Seluruh daftar tamu'}</p>
+      {activeFilters&&<p>{[
+        search.trim()&&`Pencarian: ${search.trim()}`,
+        category!=='all'&&`Kategori: ${categories.find(c=>c.value===category)?.label}`,
+        method!=='all'&&`Metode: ${methods.find(m=>m.value===method)?.label}`,
+        status!=='all'&&`Status: ${status==='sent'?'Sudah dikirim':'Belum dikirim'}`,
+        duplicatesOnly&&'Nama duplikat saja'
+      ].filter(Boolean).join(' · ')}</p>}
+      <table>
+        <thead><tr><th>No.</th><th>Nama tamu</th><th>Kategori</th><th>Alamat</th><th>Nomor HP</th><th>Metode</th><th>Status undangan</th></tr></thead>
+        <tbody>{!loading&&!loadError&&filtered.map((g,i)=><tr key={g.id}><td>{i+1}</td><td>{g.name}</td><td>{categories.find(c=>c.value===g.category)?.label}</td><td>{g.address||'—'}</td><td>{g.phone||'—'}</td><td>{methods.find(m=>m.value===g.delivery_method)?.label}</td><td>{g.sent?'Sudah dikirim':'Belum dikirim'}</td></tr>)}</tbody>
+      </table>
+      {(loading||loadError)&&<p>Data belum siap dicetak. Muat ulang daftar tamu dan coba kembali.</p>}
+    </section>
     {mobileNav&&<button className="nav-scrim" aria-label="Tutup menu" onClick={()=>setMobileNav(false)}/>}
     <aside className={'sidebar '+(mobileNav?'mobile-open':'')}>
       <Brand/>
@@ -120,7 +136,7 @@ function Dashboard({user}){
     <main className="main">
       <header className="topbar"><div className="breadcrumbs"><button className="icon-btn mobile-menu" onClick={()=>setMobileNav(true)} aria-label="Buka menu"><Menu size={21}/></button><span>Pengelolaan</span><ChevronRight size={14}/><strong>Daftar tamu</strong></div><div className="connection"><span className={'dot '+(supabase?'green':'orange')}/>{supabase?'Supabase':'Demo lokal'}</div></header>
       <div className="content">
-        <div className="page-header"><div><div className="eyebrow"><Heart size={14}/> PERSIAPAN PERNIKAHAN</div><h1>Daftar tamu</h1><p>Kelola tamu undangan dan pantau status pengiriman.</p></div><div className="page-actions"><button className="btn secondary" onClick={exportCSV} disabled={!filtered.length||loading}><Download size={17}/> Ekspor CSV</button><button className="btn primary" onClick={()=>setAdding(true)} disabled={loading||loadError}><Plus size={19}/> Tambah tamu</button></div></div>
+        <div className="page-header"><div><div className="eyebrow"><Heart size={14}/> PERSIAPAN PERNIKAHAN</div><h1>Daftar tamu</h1><p>Kelola tamu undangan dan pantau status pengiriman.</p></div><div className="page-actions"><button className="btn secondary" onClick={()=>window.print()} disabled={!filtered.length||loading||loadError||pending.size>0} title="Cetak seluruh hasil pencarian dan filter aktif"><Printer size={17}/> Cetak daftar</button><button className="btn secondary" onClick={exportCSV} disabled={!filtered.length||loading}><Download size={17}/> Ekspor CSV</button><button className="btn primary" onClick={()=>setAdding(true)} disabled={loading||loadError}><Plus size={19}/> Tambah tamu</button></div></div>
         {!supabase&&<div className="demo-banner"><AlertCircle size={17}/><span><strong>Mode demo</strong> · Perubahan hanya tersimpan di browser ini. Jangan masukkan data pribadi sebelum Supabase terhubung.</span></div>}
         <section className="stats" aria-label="Statistik tamu">
           {[{label:'Total tamu',n:rows.length,icon:Users,tone:'neutral',sub:'Seluruh daftar undangan'},{label:'Sudah dikirim',n:sent,icon:ListChecks,tone:'green',sub:percent+'% dari total tamu'},{label:'Belum dikirim',n:notSent,icon:Clock,tone:'orange',sub:'Menunggu pengiriman'},{label:'Via WhatsApp',n:byWA,icon:MessageCircle,tone:'blue',sub:'Metode undangan digital'}].map(s=><div key={s.label} className="stat-card"><div className="stat-top"><span>{s.label}</span><div className={'stat-icon '+s.tone}><s.icon size={19}/></div></div><strong>{fmt(s.n)}</strong><small>{s.sub}</small></div>)}
