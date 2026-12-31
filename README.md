@@ -55,6 +55,37 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxx
 6. Uji tambah, edit, hapus, filter, dan refresh halaman dengan data fiktif. Pastikan data tetap ada setelah logout/login kembali.
 7. Jika variabel lingkungan diubah, lakukan deployment ulang karena Vite mengompilasi nilai variabel pada waktu build.
 
+## Pemasangan aplikasi PWA
+
+Temu bisa dipasang dari website pada URL HTTPS (termasuk Vercel). Tidak memerlukan repository atau APK terpisah.
+
+- **Android (Chrome/Edge):** buka URL website, tekan **Pasang aplikasi** jika tersedia, atau gunakan menu browser → **Instal aplikasi / Tambahkan ke layar utama**. Tombol mengikuti dukungan dan kelayakan pemasangan browser.
+- **iPhone/iPad:** buka website di Safari → **Bagikan** → **Tambahkan ke Layar Utama** → **Tambah**.
+- **Desktop (Chrome/Edge):** gunakan ikon instal di address bar atau tombol **Pasang aplikasi**.
+
+Service worker menyimpan aset tampilan aplikasi agar pembukaan berikutnya lebih cepat. Login, pemuatan dan penyimpanan data Supabase tetap membutuhkan internet. Data/API Supabase tidak disimpan dalam cache service worker; fitur sinkronisasi perubahan offline belum tersedia. Mode demo tetap menggunakan localStorage seperti sebelumnya.
+
+Saat versi baru tersedia, banner **Perbarui** muncul. Simpan perubahan terlebih dahulu, lalu tekan tombol tersebut untuk memuat versi baru. Jika banner belum muncul setelah deployment, tutup dan buka ulang aplikasi dengan koneksi internet. Pembaruan tidak memaksa reload saat sedang mengisi formulir.
+
+Untuk pengujian PWA lokal gunakan build produksi:
+
+```bash
+npm run build
+npm run preview
+```
+
+Buka URL localhost yang ditampilkan. Service worker tidak aktif pada `npm run dev`. Untuk pengujian di HP, gunakan URL HTTPS deployment Vercel; alamat HTTP LAN biasa tidak memenuhi syarat service worker.
+
+Pemeriksaan manual setelah deployment:
+1. Pastikan manifest dan service worker terlihat di DevTools → Application.
+2. Pasang aplikasi dan buka dari ikon layar utama; pastikan terbuka sebagai aplikasi mandiri.
+3. Login, tambah/edit tamu contoh, dan pastikan data tetap ada setelah aplikasi dibuka ulang.
+4. Setelah satu kunjungan online, putuskan internet dan buka ulang aplikasi: tampilan aplikasi dapat dimuat dan pesan offline muncul; operasi Supabase memerlukan internet.
+5. Deploy perubahan baru, buka ulang aplikasi online, lalu gunakan banner pembaruan.
+6. Coba **Cetak daftar**; banner PWA tidak disertakan dalam cetakan.
+
+Ikon tersedia di `public/icons/`. Untuk membuat ulang ikon bawaan di Windows, jalankan `powershell -ExecutionPolicy Bypass -File scripts/generate-icons.ps1` dari root project.
+
 ## Struktur database
 
 Tabel `public.guests`

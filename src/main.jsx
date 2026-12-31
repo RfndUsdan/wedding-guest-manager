@@ -4,6 +4,7 @@ import {Heart,Users,ListChecks,Clock,Plus,Search,ChevronDown,ChevronLeft,Chevron
 import {categories,methods,initialGuest,normalizePhone,validateGuest,findDuplicateNames,normalizeName,duplicateNameCounts,filterGuests,guestsCSV} from './utils.js';
 import {supabase,misconfigured,configError,loadGuests,addGuest,updateGuest,deleteGuest,demoWrite} from './store.js';
 import './style.css';
+import PWAControls from './PWAControls.jsx';
 
 const fmt = n=>n.toLocaleString('id-ID');
 function Brand(){return <div className="brand"><div className="brand-mark"><Heart size={23} strokeWidth={2.2}/></div><div><strong>temu<span>.</span></strong><small>WEDDING PLANNER</small></div></div>}
@@ -177,4 +178,4 @@ function App(){
   if(supabase&&!session)return <Login/>;
   return <Dashboard key={session?.user?.id||'demo'} user={session?.user}/>;
 }
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(<><PWAControls/><App/></>);
