@@ -23,13 +23,15 @@ export default function PWAControls(){
     window.addEventListener('appinstalled',installed);
     window.addEventListener('online',connectionChanged);
     window.addEventListener('offline',connectionChanged);
-    media.addEventListener('change',displayChanged);
+    if(media.addEventListener)media.addEventListener('change',displayChanged);
+    else if(media.addListener)media.addListener(displayChanged);
     return()=>{
       window.removeEventListener('beforeinstallprompt',capture);
       window.removeEventListener('appinstalled',installed);
       window.removeEventListener('online',connectionChanged);
       window.removeEventListener('offline',connectionChanged);
-      media.removeEventListener('change',displayChanged);
+      if(media.removeEventListener)media.removeEventListener('change',displayChanged);
+      else if(media.removeListener)media.removeListener(displayChanged);
     };
   },[]);
 

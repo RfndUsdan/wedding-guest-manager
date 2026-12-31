@@ -12,5 +12,37 @@
 <meta name="description" content="Kelola daftar tamu dan pantau pengiriman undangan pernikahan." />
 <title>Temu — Daftar Tamu Pernikahan</title>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
+<body>
+<div id="startup-status" role="status" style="max-width:480px;margin:15vh auto;padding:24px;font:16px/1.6 system-ui,sans-serif;color:#285842;background:#f5f6f3;border-radius:12px">
+  <strong>Temu</strong>
+  <p id="startup-message">Memuat aplikasi...</p>
+  <div id="startup-help" hidden><p>Kirim kode di atas dan versi Chrome kepada pengelola.</p><button onclick="window.location.reload()" style="padding:10px 16px">Coba lagi</button><p id="startup-browser" style="font-size:12px;overflow-wrap:anywhere"></p></div>
+</div>
+<div id="root"></div>
+<script>
+  (function () {
+    var ready = false;
+    var timer;
+    function failed(code) {
+      if (ready) return;
+      document.getElementById('startup-message').textContent = 'Aplikasi belum berhasil dimuat. Kode: ' + code;
+      document.getElementById('startup-help').hidden = false;
+      document.getElementById('startup-browser').textContent = navigator.userAgent;
+    }
+    window.temuAppReady = function () {
+      ready = true;
+      clearTimeout(timer);
+      document.getElementById('startup-status').hidden = true;
+    };
+    window.addEventListener('error', function (event) {
+      if (event.target && event.target.tagName === 'SCRIPT') failed('SCRIPT_LOAD');
+      else if (event.message) failed('JS_STARTUP');
+    }, true);
+    window.addEventListener('unhandledrejection', function () { failed('STARTUP_PROMISE'); });
+    timer = setTimeout(function () { failed('STARTUP_TIMEOUT'); }, 15000);
+  })();
+</script>
+<noscript>Aktifkan JavaScript di browser untuk membuka Temu.</noscript>
+<script type="module" src="/src/main.jsx"></script>
+</body>
 </html>
