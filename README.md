@@ -10,12 +10,20 @@ Aplikasi pengelolaan daftar tamu bergaya spreadsheet. Frontend React + Vite, dat
 - Klik sel teks untuk mengedit; Enter atau keluar dari sel untuk menyimpan, Escape untuk batal. Dropdown langsung menyimpan perubahan.
 - Pencarian, filter kategori/metode/status, pengurutan, pagination 10–100 per halaman, statistik dan persentase progres.
 - Ekspor daftar yang sedang difilter sebagai CSV (dapat dibuka di Excel).
+- Impor CSV melalui **Impor CSV → Unduh template CSV → Pilih file → Impor**. Ganti/hapus data contoh template terlebih dahulu. Maksimal 500 tamu dan 1 MB per file; simpan sebagai CSV UTF-8 (koma, titik koma, atau tab). Kolom: `Nama Tamu,Kategori,Alamat,Nomor HP,Metode Undangan,Status`. Nama wajib, kolom lain opsional; default kategori Teman Ayah, metode Langsung, status Belum dikirim. Kategori mendukung label aplikasi atau `ayah/ibu/pria/wanita`; metode `Langsung/WhatsApp` atau `langsung/wa`; status `Sudah dikirim/Belum dikirim` atau `true/false`. Simpan nomor HP sebagai teks agar nol awal tidak hilang di Excel.
+- Impor menampilkan pratinjau dan kesalahan per record CSV (baris alamat multiline tetap dihitung satu record). Semua kesalahan harus diperbaiki sebelum penyimpanan. Nama duplikat dalam file atau daftar yang dimuat dilewati secara default, tetapi opsi ini bisa dimatikan. Impor menambah baris baru ke akun aktif, tidak memperbarui baris lama. File ekspor aplikasi dapat digunakan kembali. Satu impor Supabase menggunakan satu INSERT atomik. Jika koneksi terputus saat menyimpan, muat ulang daftar untuk memeriksa hasil sebelum mengulang impor.
 - Cetak daftar melalui tombol **Cetak daftar** dalam format A4 landscape, atau pilih **Simpan sebagai PDF** pada dialog cetak browser. Seluruh hasil pencarian/filter dicetak sesuai urutan aktif, bukan hanya halaman tabel yang terlihat. Reset filter untuk mencetak semua tamu.
 - Buka WhatsApp dari baris dengan metode WhatsApp dan nomor HP valid. Aplikasi tidak mengirim pesan otomatis; ubah status secara manual setelah undangan dikirim.
 - Login email/kata sandi dan Row Level Security (RLS). Setiap akun mengelola daftar sendiri.
 - Mode demo (data fiktif, simpan hanya di browser, jangan masukkan informasi pribadi).
 
 ## 1. Jalankan secara lokal
+### Pembaruan kolom Keterangan (Biasa / VIP)
+
+Untuk database yang sudah digunakan, jalankan seluruh isi `supabase/migrations/20270101_guest_type.sql` melalui **Supabase → SQL Editor → New query → Run**, **sebelum deploy frontend baru**. Migrasi menambahkan `guest_type` dengan default `biasa`; tamu lama otomatis menjadi Biasa. Untuk database baru gunakan `supabase/schema.sql` terbaru.
+
+Dropdown Keterangan tersedia pada formulir tambah tamu dan dapat diedit langsung di tabel. Kolom ini juga ada pada hasil cetak, ekspor, template dan pratinjau impor CSV. Isi `Keterangan` dengan `Biasa` atau `VIP`; CSV lama tanpa kolom ini tetap diterima sebagai Biasa.
+
 
 Gunakan Node.js >=22. Buka terminal di folder proyek:
 
@@ -100,6 +108,7 @@ Tabel `public.guests`
 | phone | text | Nomor HP opsional (teks agar angka 0 di awal tidak hilang) |
 | delivery_method | text | langsung / wa |
 | sent | boolean | Status pengiriman, default false |
+| guest_type | text | Keterangan biasa / vip, default biasa |
 | created_at | timestamptz | Waktu pembuatan |
 | updated_at | timestamptz | Waktu perubahan terakhir |
 
@@ -140,7 +149,7 @@ Pengujian unit mencakup normalisasi nomor HP, validasi, filter kombinasi, dan ke
 
 - Satu daftar per akun pengelola; belum ada workspace kolaboratif lintas akun.
 - Status dikirim adalah catatan manual, tidak terhubung ke API WhatsApp dan bukan bukti pesan telah diterima.
-- Belum ada impor CSV/XLSX, undangan digital, pengelompokan acara, atau RSVP.
+- Belum ada impor XLSX langsung, undangan digital, pengelompokan acara, atau RSVP.
 - Mode demo berbeda dari Supabase dan tidak boleh digunakan menyimpan daftar tamu nyata.
 - Database belum terhubung ke akun Supabase tertentu dan aplikasi belum di-deploy ke Vercel karena membutuhkan project serta akun hosting Anda.
 

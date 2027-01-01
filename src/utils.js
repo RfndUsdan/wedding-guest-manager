@@ -8,7 +8,9 @@ export const methods = [
   {value:'langsung', label:'Langsung'},
   {value:'wa', label:'WhatsApp'}
 ];
-export const initialGuest = () => ({name:'', category:'ayah', address:'', phone:'', delivery_method:'langsung', sent:false});
+export const guestTypes = [{value:'biasa',label:'Biasa'},{value:'vip',label:'VIP'}];
+export const guestTypeLabel = key => guestTypes.find(t=>t.value===key)?.label || 'Biasa';
+export const initialGuest = () => ({name:'', category:'ayah', address:'', phone:'', delivery_method:'langsung', sent:false, guest_type:'biasa'});
 export const categoryLabel = (key) => categories.find(x=>x.value===key)?.label || key;
 export const methodLabel = (key) => methods.find(x=>x.value===key)?.label || key;
 
@@ -27,6 +29,7 @@ export function validateGuest(input) {
   if (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 150) return 'Nama tamu wajib diisi (maksimal 150 karakter).';
   if (!categories.some(c=>c.value===input.category)) return 'Kategori tamu tidak valid.';
   if (!methods.some(m=>m.value===input.delivery_method)) return 'Metode undangan tidak valid.';
+  if (input.guest_type !== undefined && !guestTypes.some(t=>t.value===input.guest_type)) return 'Keterangan harus Biasa atau VIP.';
   if (String(input.address||'').length > 300) return 'Alamat maksimal 300 karakter.';
   if (String(input.phone||'').length > 35 || (String(input.phone||'').trim() && !normalizePhone(input.phone))) return 'Nomor HP tidak valid. Contoh: 081234567890 atau +6281234567890.';
   return '';
@@ -67,7 +70,7 @@ function csvCell(value) {
 }
 export function guestsCSV(rows) {
   return '\uFEFF'+[
-    ['Nama Tamu','Kategori','Alamat','Nomor HP','Metode Undangan','Status'],
-    ...rows.map(g=>[g.name,categoryLabel(g.category),g.address,g.phone ? "'"+g.phone : '',methodLabel(g.delivery_method),g.sent?'Sudah dikirim':'Belum dikirim'])
+    ['Nama Tamu','Kategori','Alamat','Nomor HP','Metode Undangan','Status','Keterangan'],
+    ...rows.map(g=>[g.name,categoryLabel(g.category),g.address,g.phone ? "'"+g.phone : '',methodLabel(g.delivery_method),g.sent?'Sudah dikirim':'Belum dikirim',guestTypeLabel(g.guest_type)])
   ].map(row=>row.map(csvCell).join(',')).join('\r\n');
 }

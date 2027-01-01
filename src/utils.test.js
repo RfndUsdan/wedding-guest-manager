@@ -11,6 +11,8 @@ test('validasi nama wajib dan nomor opsional',()=>{
   assert.ok(validateGuest(initialGuest()));
   assert.equal(validateGuest({...initialGuest(),name:'Tamu Contoh'}),'');
   assert.ok(validateGuest({...initialGuest(),name:'Tamu',phone:'abcdef'}));
+  assert.equal(validateGuest({...initialGuest(),name:'Tamu',guest_type:'vip'}),'');
+  assert.ok(validateGuest({...initialGuest(),name:'Tamu',guest_type:'lainnya'}));
 });
 const row={...initialGuest(),id:'a',name:'Tamu A',created_at:'2026-01-01T00:00:00Z',phone:'081234567890'};
 const row2={...row,id:'b',name:'Budi',category:'ibu',sent:true,delivery_method:'wa'};

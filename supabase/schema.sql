@@ -10,6 +10,7 @@ create table if not exists public.guests (
   phone text not null default '' check (char_length(phone) <= 35),
   delivery_method text not null default 'langsung' check (delivery_method in ('langsung','wa')),
   sent boolean not null default false,
+  guest_type text not null default 'biasa' check (guest_type in ('biasa','vip')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

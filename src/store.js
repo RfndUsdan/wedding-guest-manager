@@ -23,8 +23,8 @@ const seed=[
 ].map((g,i)=>({id:'demo-'+i,name:g[0],category:g[1],address:g[2],phone:'',delivery_method:g[3],sent:g[4],created_at:new Date(Date.UTC(2026,0,1,0,0,10-i)).toISOString()}));
 export function demoRead(){
   const stored=localStorage.getItem(demoKey);
-  if(stored!==null){ try {const rows=JSON.parse(stored); if(Array.isArray(rows)) return rows;} catch{} }
-  return seed.map(g=>({...g}));
+  if(stored!==null){ try {const rows=JSON.parse(stored); if(Array.isArray(rows)) return rows.map(g=>({...g,guest_type:g.guest_type||'biasa'}));} catch{} }
+  return seed.map(g=>({...g,guest_type:'biasa'}));
 }
 export function demoWrite(rows){ localStorage.setItem(demoKey,JSON.stringify(rows)); }
 
@@ -33,7 +33,7 @@ export async function loadGuests(){
   const result=[];
   const pageSize=500;
   for(let i=0;;i+=pageSize){
-    const {data,error}=await supabase.from('guests').select('id,name,category,address,phone,delivery_method,sent,created_at').order('created_at',{ascending:false}).order('id',{ascending:true}).range(i,i+pageSize-1);
+    const {data,error}=await supabase.from('guests').select('id,name,category,address,phone,delivery_method,sent,guest_type,created_at').order('created_at',{ascending:false}).order('id',{ascending:true}).range(i,i+pageSize-1);
     if(error)throw error;
     result.push(...data);
     if(data.length<pageSize)break;
@@ -41,12 +41,17 @@ export async function loadGuests(){
   return result;
 }
 export async function addGuest(guest){
-  const {data,error}=await supabase.from('guests').insert(guest).select('id,name,category,address,phone,delivery_method,sent,created_at').single();
+  const {data,error}=await supabase.from('guests').insert(guest).select('id,name,category,address,phone,delivery_method,sent,guest_type,created_at').single();
   if(error)throw error;
   return data;
 }
+export async function addGuests(guests){
+  // One INSERT is atomic; stable client IDs also prevent duplicate retry inserts.
+  const {error}=await supabase.from('guests').insert(guests);
+  if(error)throw error;
+}
 export async function updateGuest(id, patch){
-  const {data,error}=await supabase.from('guests').update(patch).eq('id',id).select('id,name,category,address,phone,delivery_method,sent,created_at').single();
+  const {data,error}=await supabase.from('guests').update(patch).eq('id',id).select('id,name,category,address,phone,delivery_method,sent,guest_type,created_at').single();
   if(error)throw error;
   return data;
 }
