@@ -70,6 +70,7 @@ function Dashboard({user}){
   const [search,setSearch]=useState(''),[category,setCategory]=useState('all'),[method,setMethod]=useState('all'),[status,setStatus]=useState('all'),[sort,setSort]=useState('newest');
   const [page,setPage]=useState(1),[pageSize,setPageSize]=useState(10);
   const [duplicatesOnly,setDuplicatesOnly]=useState(false);
+  const [guestType,setGuestType]=useState('all');
   const [importing,setImporting]=useState(false);
   const [adding,setAdding]=useState(false),[deleting,setDeleting]=useState(null),[savingDelete,setSavingDelete]=useState(false);
   const [pending,setPending]=useState(new Set()),[notice,setNotice]=useState(null),[mobileNav,setMobileNav]=useState(false);
@@ -81,11 +82,11 @@ function Dashboard({user}){
   async function reload(){const token=++generation.current;setLoading(true);setLoadError(false);try{const data=await loadGuests();if(token===generation.current){commit(data);}}catch{if(token===generation.current)setLoadError(true)}finally{if(token===generation.current)setLoading(false)}}
   useEffect(()=>{reload();return()=>{generation.current++;clearTimeout(noticeTimer.current)}},[]);
   const nameCounts=useMemo(()=>duplicateNameCounts(rows),[rows]);
-  const filtered=useMemo(()=>filterGuests(duplicatesOnly?rows.filter(g=>nameCounts.get(normalizeName(g.name))>1):rows,{search,category,method,status,sort}),[rows,nameCounts,duplicatesOnly,search,category,method,status,sort]);
+  const filtered=useMemo(()=>filterGuests(duplicatesOnly?rows.filter(g=>nameCounts.get(normalizeName(g.name))>1):rows,{search,category,method,status,guestType,sort}),[rows,nameCounts,duplicatesOnly,search,category,method,status,guestType,sort]);
   const sent=rows.filter(r=>r.sent).length,notSent=rows.length-sent,byWA=rows.filter(r=>r.delivery_method==='wa').length,percent=rows.length?Math.round(sent/rows.length*100):0;
   const numPages=Math.max(1,Math.ceil(filtered.length/pageSize)),safePage=Math.min(page,numPages),start=(safePage-1)*pageSize,visible=filtered.slice(start,start+pageSize);
   const setFilter=(fn,value)=>{fn(value);setPage(1)};
-  const clearFilters=()=>{setSearch('');setCategory('all');setMethod('all');setStatus('all');setDuplicatesOnly(false);setPage(1)};
+  const clearFilters=()=>{setSearch('');setCategory('all');setMethod('all');setStatus('all');setGuestType('all');setDuplicatesOnly(false);setPage(1)};
   function confirmDuplicateName(name, excludeId){
     const duplicates=findDuplicateNames(rowRef.current,name,excludeId);
     return !duplicates.length || window.confirm(`Nama "${name.trim()}" sudah digunakan oleh ${duplicates.length} tamu dalam daftar ini.\n\nTetap simpan? Pilih OK untuk melanjutkan atau Batal untuk membatalkan penyimpanan.`);
@@ -116,7 +117,7 @@ function Dashboard({user}){
   }
   function exportCSV(){const file=new Blob([guestsCSV(filtered)],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(file);const link=document.createElement('a');link.href=url;link.download='daftar-tamu.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);announce('Daftar tamu diekspor.')}
   async function signOut(){if(!supabase)return;try{const {error}=await supabase.auth.signOut();if(error)announce('Gagal keluar. Coba lagi.','error')}catch{announce('Gagal keluar. Coba lagi.','error')}}
-  const activeFilters=search||category!=='all'||method!=='all'||status!=='all'||duplicatesOnly;
+  const activeFilters=search||category!=='all'||method!=='all'||status!=='all'||guestType!=='all'||duplicatesOnly;
   return <div className="app-shell">
     <section className="print-list">
       <h1>Daftar Tamu Undangan</h1>
@@ -126,6 +127,7 @@ function Dashboard({user}){
         category!=='all'&&`Kategori: ${categories.find(c=>c.value===category)?.label}`,
         method!=='all'&&`Metode: ${methods.find(m=>m.value===method)?.label}`,
         status!=='all'&&`Status: ${status==='sent'?'Sudah dikirim':'Belum dikirim'}`,
+        guestType!=='all'&&`Keterangan: ${guestTypeLabel(guestType)}`,
         duplicatesOnly&&'Nama duplikat saja'
       ].filter(Boolean).join(' · ')}</p>}
       <table>
@@ -160,6 +162,7 @@ function Dashboard({user}){
             <select aria-label="Filter kategori" value={category} onChange={e=>setFilter(setCategory,e.target.value)}><option value="all">Semua kategori</option>{categories.map(c=><option key={c.value} value={c.value}>{c.label}</option>)}</select>
             <select aria-label="Filter metode" value={method} onChange={e=>setFilter(setMethod,e.target.value)}><option value="all">Semua metode</option>{methods.map(c=><option key={c.value} value={c.value}>{c.label}</option>)}</select>
             <select aria-label="Filter status" value={status} onChange={e=>setFilter(setStatus,e.target.value)}><option value="all">Semua status</option><option value="sent">Sudah dikirim</option><option value="unsent">Belum dikirim</option></select>
+            <select aria-label="Filter keterangan" value={guestType} onChange={e=>setFilter(setGuestType,e.target.value)}><option value="all">Semua keterangan</option>{guestTypes.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select>
             <select aria-label="Urutkan" value={sort} onChange={e=>setFilter(setSort,e.target.value)}><option value="newest">Terbaru</option><option value="name">Nama A–Z</option></select>
             {activeFilters&&<button className="reset-btn" onClick={clearFilters}>Reset</button>}
           </div></div>

@@ -20,6 +20,8 @@ Aplikasi pengelolaan daftar tamu bergaya spreadsheet. Frontend React + Vite, dat
 ## 1. Jalankan secara lokal
 ### Pembaruan kolom Keterangan (Biasa / VIP)
 
+Gunakan dropdown **Semua keterangan / Biasa / VIP** di atas tabel untuk menyaring tamu. Filter dapat digabungkan dengan pencarian dan filter lain, serta berlaku pada ekspor CSV dan cetakan. Tombol **Reset** mengembalikan pilihan ke Semua keterangan.
+
 Untuk database yang sudah digunakan, jalankan seluruh isi `supabase/migrations/20270101_guest_type.sql` melalui **Supabase → SQL Editor → New query → Run**, **sebelum deploy frontend baru**. Migrasi menambahkan `guest_type` dengan default `biasa`; tamu lama otomatis menjadi Biasa. Untuk database baru gunakan `supabase/schema.sql` terbaru.
 
 Dropdown Keterangan tersedia pada formulir tambah tamu dan dapat diedit langsung di tabel. Kolom ini juga ada pada hasil cetak, ekspor, template dan pratinjau impor CSV. Isi `Keterangan` dengan `Biasa` atau `VIP`; CSV lama tanpa kolom ini tetap diterima sebagai Biasa.

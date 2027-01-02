@@ -52,13 +52,14 @@ export function findDuplicateNames(rows, name, excludeId) {
   return rows.filter(guest => guest.id !== excludeId && normalizeName(guest.name) === normalized);
 }
 
-export function filterGuests(rows, {search='', category='all', method='all', status='all', sort='newest'}={}) {
+export function filterGuests(rows, {search='', category='all', method='all', status='all', guestType='all', sort='newest'}={}) {
   const q=search.trim().toLocaleLowerCase('id-ID');
   return rows.filter(g =>
     (!q || [g.name,g.address,g.phone,categoryLabel(g.category),methodLabel(g.delivery_method)].some(v=>String(v||'').toLocaleLowerCase('id-ID').includes(q))) &&
     (category==='all'||g.category===category) &&
     (method==='all'||g.delivery_method===method) &&
-    (status==='all'||g.sent===(status==='sent'))
+    (status==='all'||g.sent===(status==='sent')) &&
+    (guestType==='all'||(g.guest_type||'biasa')===guestType)
   ).sort((a,b)=>sort==='name' ? a.name.localeCompare(b.name,'id-ID') : b.created_at.localeCompare(a.created_at)||a.id.localeCompare(b.id));
 }
 

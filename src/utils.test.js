@@ -28,6 +28,16 @@ test('kombinasi filter dan pencarian',()=>{
   assert.deepEqual(filterGuests([row,row2],{category:'ibu',status:'sent',method:'wa'}),[row2]);
   assert.deepEqual(filterGuests([row,row2],{search:'tamu'}),[row]);
 });
+test('filter VIP/Biasa dengan pencarian, filter lain, dan data lama',()=>{
+  const vip={...row2,guest_type:'vip'};
+  const legacy={...row,id:'c',guest_type:undefined};
+  const rows=[row,vip,legacy];
+  assert.deepEqual(filterGuests(rows,{guestType:'vip'}),[vip]);
+  assert.deepEqual(filterGuests(rows,{guestType:'biasa'}),[row,legacy]);
+  assert.equal(filterGuests(rows,{guestType:'all'}).length,3);
+  assert.deepEqual(filterGuests(rows,{guestType:'vip',search:'budi',category:'ibu',method:'wa',status:'sent'}),[vip]);
+  assert.deepEqual(filterGuests(rows,{guestType:'biasa',search:'budi'}),[]);
+});
 test('CSV menghindari formula dan menjaga nomor',()=>{
   const csv=guestsCSV([{...row,name:'=2+2'}]);
   assert.ok(csv.includes("'=2+2"));
